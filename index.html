@@ -1,0 +1,973 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f2">
+  <title>MarketLink — Local goods, connected</title>
+  <link rel="manifest" href="./customer.webmanifest">
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2c24;
+      --muted: #748078;
+      --line: #e5e9e2;
+      --paper: #fff;
+      --canvas: #f6f7f2;
+      --green: #245a3d;
+      --green-dark: #19462e;
+      --green-pale: #e9f2e9;
+      --orange: #e99a54;
+      --shadow: 0 16px 46px rgba(34, 52, 40, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--canvas); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .hidden { display: none !important; }
+    .shell { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar { height: 78px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; gap: 11px; align-items: center; font-weight: 750; letter-spacing: -.5px; font-size: 19px; }
+    .brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 12px; color: white; background: var(--green); }
+    .brand-mark svg { width: 20px; height: 20px; }
+    .top-right { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; }
+    .avatar { display: grid; width: 35px; height: 35px; place-items: center; border-radius: 50%; color: var(--green); background: var(--green-pale); font-weight: 700; }
+    .button { border: 0; border-radius: 10px; padding: 11px 16px; background: var(--green); color: white; font-weight: 650; transition: background .18s, transform .18s; }
+    .button:hover { background: var(--green-dark); transform: translateY(-1px); }
+    .button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+    .button.secondary { color: var(--ink); background: #f0f2ed; }
+    .button.secondary:hover { background: #e7ebe4; }
+    .button.small { padding: 9px 12px; font-size: 13px; }
+    .text-button { color: var(--green); padding: 0; border: 0; background: none; font-weight: 700; }
+    .eyebrow { margin: 0 0 11px; color: var(--green); font-size: 11px; font-weight: 800; letter-spacing: 1.5px; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 13px; font-size: clamp(32px, 5vw, 48px); line-height: 1.08; letter-spacing: -2px; }
+    h2 { margin-bottom: 8px; font-size: 25px; letter-spacing: -.7px; }
+    h3 { margin-bottom: 6px; font-size: 16px; }
+    .muted { color: var(--muted); }
+    .auth-layout { min-height: calc(100vh - 79px); display: grid; grid-template-columns: 1fr 420px; gap: 80px; align-items: center; padding: 54px 0 75px; }
+    .intro { max-width: 590px; }
+    .intro > p:not(.eyebrow) { max-width: 465px; color: var(--muted); line-height: 1.75; font-size: 16px; }
+    .feature-list { display: grid; gap: 17px; margin-top: 35px; }
+    .feature { display: flex; align-items: center; gap: 13px; color: #48584e; font-size: 14px; }
+    .feature-icon { display: grid; width: 37px; height: 37px; place-items: center; border-radius: 12px; background: white; color: var(--green); box-shadow: 0 4px 14px rgba(34, 52, 40, .05); }
+    .auth-card { padding: 29px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); box-shadow: var(--shadow); }
+    .auth-card h2 { margin-bottom: 6px; font-size: 23px; }
+    .auth-subtitle { margin-bottom: 23px; color: var(--muted); font-size: 13px; }
+    .role-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin: 0 0 20px; padding: 4px; border-radius: 11px; background: #f2f4ef; }
+    .role-option { border: 0; padding: 10px; border-radius: 8px; background: transparent; color: #667168; font-weight: 650; font-size: 13px; }
+    .role-option.active { background: white; color: var(--green); box-shadow: 0 2px 6px rgba(34, 52, 40, .08); }
+    .field { display: grid; gap: 7px; margin-bottom: 15px; }
+    .field label { font-size: 12px; font-weight: 700; }
+    .field input, .field select { width: 100%; min-height: 43px; padding: 10px 12px; border: 1px solid #dfe4dc; border-radius: 9px; outline: 0; color: var(--ink); background: white; }
+    .field input:focus, .field select:focus { border-color: #75a183; box-shadow: 0 0 0 3px rgba(81, 137, 96, .12); }
+    .auth-card form > .button { width: 100%; margin-top: 5px; }
+    .auth-foot { margin: 18px 0 0; text-align: center; color: var(--muted); font-size: 13px; }
+    .demo-note { margin-top: 17px; padding: 11px 12px; border-radius: 9px; color: #58675d; background: #f7f8f5; font-size: 11px; line-height: 1.55; }
+    .demo-note strong { color: var(--ink); }
+    .app-main { padding: 38px 0 75px; }
+    .welcome-row { display: flex; align-items: end; justify-content: space-between; gap: 25px; margin-bottom: 29px; }
+    .welcome-row h1 { margin-bottom: 8px; font-size: 34px; letter-spacing: -1.3px; }
+    .welcome-row p { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+    .vendor-badge { display: inline-flex; align-items: center; gap: 7px; padding: 8px 11px; border-radius: 20px; background: var(--green-pale); color: var(--green); font-weight: 700; font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 31px; }
+    .stat-card { display: flex; align-items: center; gap: 14px; padding: 17px 19px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+    .stat-icon { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 12px; color: var(--green); background: var(--green-pale); font-size: 18px; }
+    .stat-value { display: block; font-size: 20px; font-weight: 750; line-height: 1.1; }
+    .stat-label { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .section-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin: 31px 0 15px; }
+    .section-heading h2 { margin: 0; font-size: 21px; }
+    .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .search { width: min(270px, 100%); padding: 10px 13px; border: 1px solid var(--line); border-radius: 9px; outline: 0; background: white; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+    .product-card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; transition: box-shadow .2s, transform .2s; }
+    .product-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+    .product-image { display: grid; height: 145px; place-items: center; background: linear-gradient(135deg, #edf3e9, #f8eee0); font-size: 54px; }
+    .product-body { padding: 15px; }
+    .product-vendor { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 11px; }
+    .vendor-dot { display: grid; width: 19px; height: 19px; place-items: center; border-radius: 50%; background: var(--green-pale); color: var(--green); font-size: 9px; font-weight: 800; }
+    .product-title-line { display: flex; justify-content: space-between; gap: 8px; }
+    .product-price { color: var(--green); font-weight: 800; white-space: nowrap; }
+    .product-description { min-height: 36px; margin: 7px 0 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .product-actions { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+    .stock { color: var(--muted); font-size: 11px; }
+    .order-list { display: grid; gap: 10px; }
+    .order-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .order-info { display: flex; align-items: center; gap: 13px; min-width: 0; }
+    .order-emoji { display: grid; flex: 0 0 42px; height: 42px; place-items: center; border-radius: 12px; background: #f5f2e9; font-size: 22px; }
+    .order-info h3 { margin: 0 0 4px; font-size: 14px; }
+    .order-info p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .order-side { display: flex; align-items: center; gap: 13px; }
+    .order-total { text-align: right; white-space: nowrap; font-size: 13px; font-weight: 750; }
+    .order-total small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 500; }
+    .status { padding: 6px 9px; border-radius: 20px; color: #8a641c; background: #fff3d9; font-size: 10px; font-weight: 750; text-transform: capitalize; }
+    .status.confirmed { color: #326246; background: #e6f3e8; }
+    .status.fulfilled { color: #5d6570; background: #eef0f2; }
+    .empty-state { padding: 34px 20px; border: 1px dashed #d8ded5; border-radius: 13px; color: var(--muted); text-align: center; background: rgba(255,255,255,.55); font-size: 13px; }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 14px; }
+    .vendor-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 24px; align-items: start; }
+    .panel { padding: 20px; border: 1px solid var(--line); border-radius: 14px; background: white; }
+    .panel h2 { margin-bottom: 5px; font-size: 19px; }
+    .panel-subtitle { margin-bottom: 18px; color: var(--muted); font-size: 12px; }
+    .panel .field { margin-bottom: 13px; }
+    .panel .field label { font-size: 11px; }
+    .panel .field input, .panel .field select { min-height: 39px; padding: 9px 10px; font-size: 13px; }
+    .panel .button { width: 100%; margin-top: 2px; }
+    .customer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .customer-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; background: white; }
+    .customer-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .customer-table th, .customer-table td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    .customer-table th { color: #536157; background: #f7f8f5; font-size: 10px; letter-spacing: .3px; white-space: nowrap; }
+    .customer-table tr:last-child td { border-bottom: 0; }
+    .customer-report-title { display: none; }
+    .notification-banner { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding: 14px 16px; border: 1px solid #f1dfbf; border-radius: 11px; background: #fffaf0; color: #70531e; font-size: 12px; }
+    .notification-banner strong { display: block; margin-bottom: 3px; color: #543c12; }
+    .notification-bell { font-size: 21px; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 3; max-width: calc(100% - 48px); padding: 13px 17px; border-radius: 10px; color: white; background: #263d30; box-shadow: var(--shadow); font-size: 13px; animation: appear .2s ease-out; }
+    @keyframes appear { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 850px) {
+      .auth-layout { grid-template-columns: 1fr 380px; gap: 35px; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .vendor-layout { grid-template-columns: 1fr; }
+      .vendor-layout .panel { grid-row: 1; }
+    }
+    @media (max-width: 650px) {
+      .shell { width: min(100% - 30px, 520px); }
+      .topbar { height: 68px; }
+      .top-right { gap: 8px; }
+      .auth-layout { display: flex; flex-direction: column; align-items: stretch; gap: 30px; padding: 45px 0; }
+      .intro { display: none; }
+      .auth-card { padding: 23px; }
+      .welcome-row { align-items: start; flex-direction: column; gap: 13px; }
+      .welcome-row h1 { font-size: 29px; }
+      .stats { grid-template-columns: 1fr; gap: 9px; }
+      .stat-card { padding: 12px 14px; }
+      .product-grid { grid-template-columns: 1fr; }
+      .product-image { height: 165px; }
+      .section-heading { align-items: start; flex-direction: column; }
+      .search { width: 100%; }
+      .order-card { align-items: start; padding: 13px; }
+      .order-side { align-items: end; flex-direction: column; gap: 7px; }
+      .order-total { text-align: right; }
+      .top-right .user-name { display: none; }
+    }
+    @media print {
+      @page { size: landscape; margin: 14mm; }
+      body.printing-customers { background: white; }
+      body.printing-customers .topbar,
+      body.printing-customers #toast,
+      body.printing-customers .no-print { display: none !important; }
+      body.printing-customers #app { width: 100%; max-width: none; margin: 0; padding: 0; }
+      body.printing-customers #app * { visibility: hidden; }
+      body.printing-customers #customer-report,
+      body.printing-customers #customer-report * { visibility: visible; }
+      body.printing-customers #customer-report { position: absolute; inset: 0; width: 100%; border: 0; padding: 0; }
+      body.printing-customers .customer-report-title { display: block; margin-bottom: 15px; }
+      body.printing-customers .customer-table-wrap { overflow: visible; border: 0; }
+      body.printing-customers .customer-table { font-size: 10pt; }
+      body.printing-customers .customer-table th,
+      body.printing-customers .customer-table td { border: 1px solid #bbb; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 13.2 12 4l8 9.2M6.5 11v9h11v-9M9.5 20v-5.5h5V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      MarketLink
+    </div>
+    <div id="top-right" class="top-right"></div>
+  </header>
+  <main id="app" class="shell"></main>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script>
+  <script>
+    "use strict";
+
+    const STORAGE_KEY = "marketlink-demo-v1";
+    const app = document.getElementById("app");
+    const topRight = document.getElementById("top-right");
+    const toastElement = document.getElementById("toast");
+    const customerApp = new URLSearchParams(window.location.search).get("customer") === "1";
+    if (customerApp) document.title = "MarketLink — Customer app";
+    const remoteConfig = window.MARKETLINK_SUPABASE || {};
+    const remoteMode = Boolean(remoteConfig.url && remoteConfig.anonKey);
+    const supabaseClient = remoteMode && window.supabase?.createClient
+      ? window.supabase.createClient(remoteConfig.url, remoteConfig.anonKey)
+      : null;
+    let activeRole = "user";
+    let authMode = "login";
+    let searchQuery = "";
+    let toastTimer;
+    let installPromptEvent = null;
+
+    function initialState() {
+      const vendorId = "demo-vendor";
+      return {
+        users: [{
+          id: vendorId,
+          name: "Green Basket",
+          email: "vendor@marketlink.demo",
+          password: "vendor123",
+          role: "vendor"
+        }],
+        products: [
+          { id: "p-tomatoes", vendorId, name: "Heirloom tomatoes", category: "Produce", price: 4.5, stock: 18, description: "Sun-ripened, locally grown and picked fresh this morning.", emoji: "🍅" },
+          { id: "p-bread", vendorId, name: "Sourdough loaf", category: "Bakery", price: 6, stock: 9, description: "Slow-fermented artisan loaf with a crisp golden crust.", emoji: "🍞" },
+          { id: "p-honey", vendorId, name: "Wildflower honey", category: "Pantry", price: 8.75, stock: 12, description: "Small-batch raw honey from our neighborhood hives.", emoji: "🍯" }
+        ],
+        orders: []
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return initialState();
+        const parsed = JSON.parse(saved);
+        if (!parsed || !Array.isArray(parsed.users) || !Array.isArray(parsed.products) || !Array.isArray(parsed.orders)) {
+          throw new Error("Saved MarketLink data has an unexpected format.");
+        }
+        return parsed;
+      } catch (error) {
+        console.error("Could not load MarketLink data:", error);
+        return initialState();
+      }
+    }
+
+    let state = loadState();
+    let currentUserId = remoteMode ? null : sessionStorage.getItem("marketlink-current-user");
+    let remoteEmail = "";
+    let refreshQueued = false;
+    let realtimeSubscribed = false;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (error) {
+        console.error("Could not save MarketLink data:", error);
+        showToast("Couldn't save your changes. Check browser storage and try again.");
+        throw error;
+      }
+    }
+
+    function toProduct(row) {
+      return {
+        id: row.id,
+        vendorId: row.vendor_id,
+        name: row.name,
+        category: row.category,
+        price: Number(row.price),
+        stock: row.stock,
+        description: row.description,
+        emoji: row.emoji,
+        createdAt: row.created_at
+      };
+    }
+
+    function toOrder(row) {
+      const product = state.products.find(item => item.id === row.product_id);
+      const customer = state.users.find(item => item.id === row.user_id);
+      return {
+        id: row.id,
+        productId: row.product_id,
+        productName: product?.name || "Product",
+        productEmoji: product?.emoji || "🛍️",
+        vendorId: row.vendor_id,
+        userId: row.user_id,
+        userName: customer?.name || "Customer",
+        userEmail: row.customer_email || "",
+        quantity: row.quantity,
+        unitPrice: Number(row.unit_price),
+        status: row.status,
+        createdAt: row.created_at
+      };
+    }
+
+    async function loadRemoteState() {
+      const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+      if (authError) throw authError;
+      if (!authData.user) {
+        currentUserId = null;
+        remoteEmail = "";
+        state = { users: [], products: [], orders: [] };
+        return;
+      }
+
+      currentUserId = authData.user.id;
+      remoteEmail = authData.user.email || "";
+      const [profilesResult, productsResult, ordersResult] = await Promise.all([
+        supabaseClient.from("profiles").select("id, name, role"),
+        supabaseClient.from("products").select("*").order("created_at", { ascending: false }),
+        supabaseClient.from("orders").select("*").order("created_at", { ascending: false })
+      ]);
+      for (const result of [profilesResult, productsResult, ordersResult]) {
+        if (result.error) throw result.error;
+      }
+
+      state = {
+        users: profilesResult.data.map(profile => ({
+          id: profile.id,
+          name: profile.name,
+          role: profile.role,
+          email: profile.id === authData.user.id ? remoteEmail : ""
+        })),
+        products: productsResult.data.map(toProduct),
+        orders: []
+      };
+      state.orders = ordersResult.data.map(toOrder);
+    }
+
+    async function refreshRemoteState() {
+      if (!remoteMode || !currentUserId) return;
+      try {
+        await loadRemoteState();
+        render();
+      } catch (error) {
+        console.error("Could not refresh shared MarketLink data:", error);
+        showToast("Couldn't refresh marketplace data. Check your connection and try again.");
+      }
+    }
+
+    function subscribeToRemoteChanges() {
+      if (!remoteMode || realtimeSubscribed) return;
+      realtimeSubscribed = true;
+      supabaseClient
+        .channel("marketlink-shared-data")
+        .on("postgres_changes", { event: "*", schema: "public", table: "products" }, queueRemoteRefresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, queueRemoteRefresh)
+        .subscribe(status => {
+          if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            console.error("MarketLink realtime subscription status:", status);
+          }
+        });
+    }
+
+    function queueRemoteRefresh() {
+      if (refreshQueued) return;
+      refreshQueued = true;
+      window.setTimeout(() => {
+        refreshQueued = false;
+        refreshRemoteState();
+      }, 250);
+    }
+
+    function currentUser() {
+      const user = state.users.find(item => item.id === currentUserId) || null;
+      if (user && remoteMode) user.email = remoteEmail;
+      return user;
+    }
+
+    function addInstallButton() {
+      if (!customerApp) return;
+      const button = document.createElement("button");
+      button.className = "button small";
+      button.type = "button";
+      button.textContent = "Install app";
+      button.addEventListener("click", async () => {
+        if (!installPromptEvent) {
+          showToast("In Chrome, open the menu and choose Install app or Add to Home screen.");
+          return;
+        }
+        installPromptEvent.prompt();
+        await installPromptEvent.userChoice;
+        installPromptEvent = null;
+        button.remove();
+      });
+      topRight.appendChild(button);
+    }
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPromptEvent = event;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installPromptEvent = null;
+      showToast("MarketLink has been installed.");
+    });
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[character]));
+    }
+
+    function currency(value) {
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(value);
+    }
+
+    function productEmoji(category) {
+      return ({ Produce: "🥕", Bakery: "🥖", Pantry: "🫙", Dairy: "🧀", Flowers: "💐", Other: "🛍️" })[category] || "🛍️";
+    }
+
+    function isAshvinVendor(vendor) {
+      return Boolean(vendor && vendor.role === "vendor" && /^(ashwin|ashvin)(?:\b|$)/i.test(vendor.name.trim()));
+    }
+
+    function showToast(message) {
+      toastElement.textContent = message;
+      toastElement.classList.remove("hidden");
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => toastElement.classList.add("hidden"), 3200);
+    }
+
+    window.addEventListener("storage", event => {
+      if (remoteMode) return;
+      if (event.key !== STORAGE_KEY || event.newValue === null) return;
+      try {
+        const updated = JSON.parse(event.newValue);
+        if (!updated || !Array.isArray(updated.users) || !Array.isArray(updated.products) || !Array.isArray(updated.orders)) {
+          throw new Error("Synced MarketLink data has an unexpected format.");
+        }
+        state = updated;
+        render();
+      } catch (error) {
+        console.error("Could not sync MarketLink data:", error);
+        showToast("Marketplace updates couldn't be synced. Refresh this page to try again.");
+      }
+    });
+
+    function render() {
+      const user = currentUser();
+      if (!user) {
+        currentUserId = null;
+        sessionStorage.removeItem("marketlink-current-user");
+        renderAuth();
+        return;
+      }
+      if (customerApp && user.role !== "user") {
+        topRight.innerHTML = `
+          <span class="user-name">${escapeHtml(user.name)}</span>
+          <button class="text-button" type="button" id="logout-button">Log out</button>`;
+        document.getElementById("logout-button").addEventListener("click", logout);
+        app.innerHTML = '<div class="empty-state"><strong>Customer app only</strong>Please sign in with a shopper account to browse products and place orders.</div>';
+        return;
+      }
+      topRight.innerHTML = `
+        <span class="user-name">${escapeHtml(user.name)}</span>
+        <span class="avatar" aria-hidden="true">${escapeHtml(user.name.trim().charAt(0).toUpperCase())}</span>
+        <button class="text-button" type="button" id="logout-button">Log out</button>`;
+      document.getElementById("logout-button").addEventListener("click", logout);
+      addInstallButton();
+      if (user.role === "vendor") renderVendor(user);
+      else renderShop(user);
+    }
+
+    function renderAuth() {
+      topRight.innerHTML = '<span>Good things grow together</span>';
+      addInstallButton();
+      app.innerHTML = `
+        <section class="auth-layout">
+          <div class="intro">
+            <p class="eyebrow">Your neighborhood marketplace</p>
+            <h1>Local finds.<br>Stronger connections.</h1>
+            <p>${customerApp ? "Discover thoughtful products from local vendors, place orders, and keep track of your purchases." : "Discover fresh, thoughtful goods from independent vendors nearby. Or bring your own products to a community ready to shop local."}</p>
+            <div class="feature-list">
+              <div class="feature"><span class="feature-icon">⌕</span><span>Find products made and grown close to home</span></div>
+              <div class="feature"><span class="feature-icon">↗</span><span>Place orders directly with the people who make them</span></div>
+              <div class="feature"><span class="feature-icon">♡</span><span>Support independent shops in your community</span></div>
+            </div>
+          </div>
+          <section class="auth-card" aria-labelledby="auth-title">
+            <p class="eyebrow">Welcome to MarketLink</p>
+            <h2 id="auth-title">${authMode === "login" ? "Sign in to your account" : "Create your account"}</h2>
+            <p class="auth-subtitle">${customerApp
+              ? (authMode === "login" ? "Sign in to browse products and manage your orders." : "Create your shopper account to get started.")
+              : (authMode === "login" ? "Pick up where your community left off." : "Join as a shopper or an independent vendor.")}</p>
+            ${customerApp ? "" : `
+              <div class="role-switch" role="group" aria-label="Account type">
+                <button type="button" class="role-option ${activeRole === "user" ? "active" : ""}" data-role="user">Shopper</button>
+                <button type="button" class="role-option ${activeRole === "vendor" ? "active" : ""}" data-role="vendor">Vendor</button>
+              </div>`}
+            <form id="auth-form">
+              ${authMode === "register" ? `
+                <div class="field"><label for="auth-name">Your name or shop name</label><input id="auth-name" name="name" autocomplete="name" required maxlength="60" placeholder="${activeRole === "vendor" ? "e.g. Green Basket" : "e.g. Alex Morgan"}"></div>` : ""}
+              <div class="field"><label for="auth-email">Email address</label><input id="auth-email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"></div>
+              <div class="field"><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${authMode === "login" ? "current-password" : "new-password"}" minlength="6" required placeholder="${authMode === "register" ? "At least 6 characters" : "Enter your password"}"></div>
+              <button class="button" type="submit">${authMode === "login" ? "Sign in" : "Create account"}</button>
+            </form>
+            <p class="auth-foot">${authMode === "login" ? 'New to MarketLink? <button type="button" class="text-button" id="mode-toggle">Create an account</button>' : 'Already have an account? <button type="button" class="text-button" id="mode-toggle">Sign in</button>'}</p>
+            ${remoteMode
+              ? '<div class="demo-note">Your accounts and product listings are shared through Supabase. New accounts may need email confirmation before signing in.</div>'
+              : (customerApp
+                ? '<div class="demo-note">Create a shopper account to browse demo products. Demo accounts and orders are stored in this browser only; configure Supabase to share products across devices.</div>'
+                : '<div class="demo-note"><strong>Try the vendor demo:</strong> vendor@marketlink.demo<br><strong>Password:</strong> vendor123<br>Create a shopper account to place an order. Demo data is stored in this browser only; configure Supabase to share accounts and listings across devices.</div>')}
+          </section>
+        </section>`;
+
+      app.querySelectorAll(".role-option").forEach(button => button.addEventListener("click", () => {
+        activeRole = button.dataset.role;
+        renderAuth();
+      }));
+      document.getElementById("mode-toggle").addEventListener("click", () => {
+        authMode = authMode === "login" ? "register" : "login";
+        renderAuth();
+      });
+      document.getElementById("auth-form").addEventListener("submit", handleAuth);
+    }
+
+    async function handleAuth(event) {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const email = String(form.get("email")).trim().toLowerCase();
+      const password = String(form.get("password"));
+      if (remoteMode) {
+        const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+        submitButton.disabled = true;
+        try {
+          if (authMode === "register") {
+            const name = String(form.get("name")).trim();
+            if (!name) throw new Error("Please enter your name.");
+            const { data, error } = await supabaseClient.auth.signUp({
+              email,
+              password,
+              options: { data: { name, role: activeRole } }
+            });
+            if (error) throw error;
+            if (!data.session) {
+              showToast("Check your email to confirm the new account, then sign in.");
+              return;
+            }
+          } else {
+            const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+          }
+          await loadRemoteState();
+          const user = currentUser();
+          if (!user) throw new Error("Your profile is still being set up. Please try signing in again.");
+          if (user.role !== activeRole) {
+            await supabaseClient.auth.signOut();
+            currentUserId = null;
+            remoteEmail = "";
+            state = { users: [], products: [], orders: [] };
+            throw new Error(`This account is registered as a ${user.role === "vendor" ? "vendor" : "shopper"}. Choose that account type to sign in.`);
+          }
+          subscribeToRemoteChanges();
+          render();
+          if (authMode === "register") showToast("Your account is ready. Welcome to MarketLink!");
+        } catch (error) {
+          console.error("MarketLink authentication failed:", error);
+          showToast(error.message || "Authentication failed. Please try again.");
+        } finally {
+          if (submitButton.isConnected) submitButton.disabled = false;
+        }
+        return;
+      }
+      if (authMode === "register") {
+        const name = String(form.get("name")).trim();
+        if (!name) return showToast("Please enter your name.");
+        if (state.users.some(user => user.email.toLowerCase() === email)) return showToast("An account with that email already exists.");
+        const user = { id: makeId("user"), name, email, password, role: activeRole };
+        state.users.push(user);
+        try {
+          saveState();
+        } catch (_) {
+          state.users = state.users.filter(candidate => candidate.id !== user.id);
+          return;
+        }
+        signIn(user);
+        showToast("Your account is ready. Welcome to MarketLink!");
+        return;
+      }
+      const user = state.users.find(candidate => candidate.email.toLowerCase() === email && candidate.password === password && candidate.role === activeRole);
+      if (!user) return showToast(`We couldn't find a ${activeRole === "vendor" ? "vendor" : "shopper"} account with those details.`);
+      signIn(user);
+    }
+
+    function makeId(prefix) {
+      return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function signIn(user) {
+      currentUserId = user.id;
+      sessionStorage.setItem("marketlink-current-user", user.id);
+      render();
+    }
+
+    async function logout() {
+      if (remoteMode) {
+        try {
+          const { error } = await supabaseClient.auth.signOut();
+          if (error) throw error;
+        } catch (error) {
+          console.error("Could not sign out of MarketLink:", error);
+          showToast(error.message || "Couldn't sign out. Please try again.");
+          return;
+        }
+      }
+      currentUserId = null;
+      remoteEmail = "";
+      searchQuery = "";
+      sessionStorage.removeItem("marketlink-current-user");
+      render();
+    }
+
+    function renderShop(user) {
+      topRight.querySelector(".user-name").textContent = user.name;
+      const ashvinVendorIds = new Set(state.users.filter(isAshvinVendor).map(vendor => vendor.id));
+      const ashvinProducts = state.products.filter(product => ashvinVendorIds.has(product.vendorId));
+      const availableProducts = ashvinProducts.filter(product => product.stock > 0);
+      const products = availableProducts.filter(product => (
+        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        product.category.toLowerCase().includes(searchQuery.toLowerCase())
+      )).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const orders = state.orders.filter(order => order.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
+      const emptyCatalog = availableProducts.length
+        ? `<div class="empty-state"><strong>No matching products</strong>Try another search.</div>`
+        : `<div class="empty-state"><strong>No products from Ashvin yet</strong>In-stock products listed by Ashvin will appear here.</div>`;
+      app.innerHTML = `
+        <div class="app-main">
+          <section class="welcome-row">
+            <div><p class="eyebrow">The neighborhood market</p><h1>Good morning, ${escapeHtml(user.name.split(" ")[0])} 👋</h1><p>Discover something lovely from a local vendor today.</p></div>
+            <span class="vendor-badge">✦ &nbsp;Shopping as a customer</span>
+          </section>
+          <section class="stats" aria-label="Marketplace overview">
+            <div class="stat-card"><span class="stat-icon">🛍️</span><span><b class="stat-value">${availableProducts.length}</b><small class="stat-label">Ashvin's products</small></span></div>
+            <div class="stat-card"><span class="stat-icon">🏡</span><span><b class="stat-value">${new Set(availableProducts.map(product => product.vendorId)).size}</b><small class="stat-label">Matching vendors</small></span></div>
+            <div class="stat-card"><span class="stat-icon">📦</span><span><b class="stat-value">${orders.length}</b><small class="stat-label">Your orders</small></span></div>
+          </section>
+          <section>
+            <div class="section-heading"><div><h2>From Ashvin</h2><p>Products listed by Ashvin</p></div><input id="product-search" class="search" type="search" placeholder="Search products..." aria-label="Search products" value="${escapeHtml(searchQuery)}"></div>
+            ${products.length ? `<div class="product-grid">${products.map(product => renderProductCard(product)).join("")}</div>` : emptyCatalog}
+          </section>
+          <section>
+            <div class="section-heading"><div><h2>Your orders</h2><p>Updates from the vendors you support</p></div></div>
+            ${orders.length ? `<div class="order-list">${orders.map(order => renderOrderCard(order, false)).join("")}</div>` : `<div class="empty-state"><strong>Your next favorite is out there</strong>Place an order and it will show up here.</div>`}
+          </section>
+        </div>`;
+      document.getElementById("product-search").addEventListener("input", event => {
+        searchQuery = event.target.value;
+        const position = event.target.selectionStart;
+        renderShop(currentUser());
+        const input = document.getElementById("product-search");
+        input.focus();
+        input.setSelectionRange(position, position);
+      });
+      app.querySelectorAll("[data-order-product]").forEach(button => button.addEventListener("click", () => placeOrder(button.dataset.orderProduct)));
+    }
+
+    function renderProductCard(product) {
+      const vendor = state.users.find(user => user.id === product.vendorId);
+      return `
+        <article class="product-card">
+          <div class="product-image" aria-hidden="true">${escapeHtml(product.emoji || productEmoji(product.category))}</div>
+          <div class="product-body">
+            <div class="product-vendor"><span class="vendor-dot">${escapeHtml((vendor?.name || "V").charAt(0).toUpperCase())}</span>${escapeHtml(vendor?.name || "Local vendor")} · ${escapeHtml(product.category)}</div>
+            <div class="product-title-line"><h3>${escapeHtml(product.name)}</h3><span class="product-price">${currency(product.price)}</span></div>
+            <p class="product-description">${escapeHtml(product.description)}</p>
+            <div class="product-actions"><span class="stock">${product.stock} available</span><button class="button small" type="button" data-order-product="${escapeHtml(product.id)}">Order now</button></div>
+          </div>
+        </article>`;
+    }
+
+    async function placeOrder(productId) {
+      const product = state.products.find(item => item.id === productId);
+      const user = currentUser();
+      if (!product || !user || product.stock < 1) return showToast("Sorry, that product is no longer available.");
+      if (remoteMode) {
+        try {
+          const { error } = await supabaseClient.rpc("place_market_order", { p_product_id: product.id });
+          if (error) throw error;
+          await loadRemoteState();
+          render();
+          showToast(`Order placed! ${product.name} was sent to the vendor.`);
+        } catch (error) {
+          console.error("Could not place MarketLink order:", error);
+          showToast(error.message || "Couldn't place the order. Please refresh and try again.");
+        }
+        return;
+      }
+      const order = {
+        id: makeId("order"),
+        productId: product.id,
+        productName: product.name,
+        productEmoji: product.emoji || productEmoji(product.category),
+        vendorId: product.vendorId,
+        userId: user.id,
+        userName: user.name,
+        userEmail: user.email,
+        quantity: 1,
+        unitPrice: product.price,
+        status: "pending",
+        createdAt: Date.now()
+      };
+      product.stock -= 1;
+      state.orders.push(order);
+      try {
+        saveState();
+      } catch (_) {
+        product.stock += 1;
+        state.orders = state.orders.filter(candidate => candidate.id !== order.id);
+        return;
+      }
+      renderShop(user);
+      showToast(`Order placed! ${product.name} was sent to the vendor.`);
+    }
+
+    function renderVendor(user) {
+      topRight.querySelector(".user-name").textContent = user.name;
+      const products = state.products.filter(product => product.vendorId === user.id);
+      const orders = state.orders.filter(order => order.vendorId === user.id).sort((a, b) => b.createdAt - a.createdAt);
+      const customers = getVendorCustomers(orders);
+      const pendingCount = orders.filter(order => order.status === "pending").length;
+      const revenue = orders.filter(order => order.status === "fulfilled").reduce((sum, order) => sum + order.quantity * order.unitPrice, 0);
+      app.innerHTML = `
+        <div class="app-main">
+          <section class="welcome-row">
+            <div><p class="eyebrow">Vendor workspace</p><h1>Welcome back, ${escapeHtml(user.name.split(" ")[0])} 👋</h1><p>Manage your products and keep customer orders moving.</p></div>
+            <span class="vendor-badge">✦ &nbsp;Vendor account</span>
+          </section>
+          <section class="stats" aria-label="Vendor overview">
+            <div class="stat-card"><span class="stat-icon">🧺</span><span><b class="stat-value">${products.length}</b><small class="stat-label">Your products</small></span></div>
+            <div class="stat-card"><span class="stat-icon">🔔</span><span><b class="stat-value">${pendingCount}</b><small class="stat-label">New orders</small></span></div>
+            <div class="stat-card"><span class="stat-icon">💵</span><span><b class="stat-value">${currency(revenue)}</b><small class="stat-label">Fulfilled sales</small></span></div>
+          </section>
+          <div class="vendor-layout">
+            <section>
+              ${pendingCount ? `<div class="notification-banner"><span class="notification-bell">🔔</span><span><strong>You have ${pendingCount} new ${pendingCount === 1 ? "order" : "orders"} to review</strong>Customer orders appear here as soon as they're placed.</span></div>` : ""}
+              <div class="section-heading"><div><h2>Customer orders</h2><p>Orders placed for your products</p></div></div>
+              ${orders.length ? `<div class="order-list">${orders.map(order => renderOrderCard(order, true)).join("")}</div>` : `<div class="empty-state"><strong>No orders yet</strong>When customers order your products, you'll see them here.</div>`}
+              <div class="section-heading">
+                <div><h2>Customers</h2><p>Customer details from orders for your products</p></div>
+                <div class="customer-actions no-print">
+                  <button class="button secondary small" type="button" id="download-customers" ${customers.length ? "" : "disabled"}>Download Excel CSV</button>
+                  <button class="button small" type="button" id="print-customers" ${customers.length ? "" : "disabled"}>Print list</button>
+                </div>
+              </div>
+              <section id="customer-report">
+                <div class="customer-report-title">
+                  <h2>Customer list — ${escapeHtml(user.name)}</h2>
+                  <p>Generated ${escapeHtml(new Date().toLocaleString())} · ${customers.length} customers</p>
+                </div>
+                ${customers.length ? `
+                  <div class="customer-table-wrap">
+                    <table class="customer-table">
+                      <thead><tr><th>Customer</th><th>Email</th><th>Orders</th><th>Total spent (INR)</th><th>Products</th><th>Last order</th></tr></thead>
+                      <tbody>${customers.map(customer => `
+                        <tr>
+                          <td>${escapeHtml(customer.name)}</td>
+                          <td>${escapeHtml(customer.email || "Not available")}</td>
+                          <td>${customer.orderCount}</td>
+                          <td>${currency(customer.totalSpent)}</td>
+                          <td>${escapeHtml(Array.from(customer.products).join(", "))}</td>
+                          <td>${escapeHtml(new Date(customer.lastOrderAt).toLocaleDateString())}</td>
+                        </tr>`).join("")}</tbody>
+                    </table>
+                  </div>` : `<div class="empty-state"><strong>No customers yet</strong>Customer details will appear after someone orders a product.</div>`}
+              </section>
+              <div class="section-heading"><div><h2>Your products</h2><p>${products.length} items listed in your shop</p></div></div>
+              ${products.length ? `<div class="product-grid">${products.map(product => renderProductCard(product)).join("")}</div>` : `<div class="empty-state"><strong>Your shop is ready for its first product</strong>Add a product using the form.</div>`}
+            </section>
+            <aside class="panel">
+              <h2>Add a product</h2><p class="panel-subtitle">List something lovely for your community.</p>
+              <form id="product-form">
+                <div class="field"><label for="product-name">Product name</label><input id="product-name" name="name" required maxlength="70" placeholder="e.g. Fresh strawberries"></div>
+                <div class="field"><label for="product-category">Category</label><select id="product-category" name="category"><option>Produce</option><option>Bakery</option><option>Pantry</option><option>Dairy</option><option>Flowers</option><option>Other</option></select></div>
+                <div class="field"><label for="product-price">Price (INR)</label><input id="product-price" name="price" type="number" min="0.01" max="100000" step="0.01" required placeholder="0.00"></div>
+                <div class="field"><label for="product-stock">Available quantity</label><input id="product-stock" name="stock" type="number" min="1" max="100000" step="1" required placeholder="e.g. 12"></div>
+                <div class="field"><label for="product-description">Description</label><input id="product-description" name="description" maxlength="160" placeholder="Tell shoppers what makes it special"></div>
+                <button class="button" type="submit">Add to my shop</button>
+              </form>
+            </aside>
+          </div>
+        </div>`;
+      document.getElementById("product-form").addEventListener("submit", addProduct);
+      app.querySelectorAll("[data-update-order]").forEach(button => button.addEventListener("click", () => updateOrder(button.dataset.updateOrder, button.dataset.nextStatus)));
+      document.getElementById("download-customers").addEventListener("click", () => downloadCustomerCsv(user, customers));
+      document.getElementById("print-customers").addEventListener("click", printCustomerList);
+    }
+
+    function getVendorCustomers(orders) {
+      const customersById = new Map();
+      for (const order of orders) {
+        let customer = customersById.get(order.userId);
+        if (!customer) {
+          customer = {
+            id: order.userId,
+            name: order.userName,
+            email: order.userEmail || "",
+            orderCount: 0,
+            totalSpent: 0,
+            products: new Set(),
+            lastOrderAt: order.createdAt
+          };
+          customersById.set(order.userId, customer);
+        }
+        customer.orderCount += 1;
+        customer.totalSpent += order.quantity * order.unitPrice;
+        customer.products.add(order.productName);
+        if (new Date(order.createdAt) > new Date(customer.lastOrderAt)) customer.lastOrderAt = order.createdAt;
+        if (!customer.email && order.userEmail) customer.email = order.userEmail;
+      }
+      return Array.from(customersById.values()).sort((a, b) => new Date(b.lastOrderAt) - new Date(a.lastOrderAt));
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      const safeText = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
+      return `"${safeText.replace(/"/g, '""')}"`;
+    }
+
+    function downloadCustomerCsv(vendor, customers) {
+      const rows = [
+        ["Customer", "Email", "Orders", "Total spent (INR)", "Products", "Last order"],
+        ...customers.map(customer => [
+          customer.name,
+          customer.email,
+          customer.orderCount,
+          customer.totalSpent.toFixed(2),
+          Array.from(customer.products).join("; "),
+          new Date(customer.lastOrderAt).toLocaleString()
+        ])
+      ];
+      const csv = `\uFEFF${rows.map(row => row.map(csvCell).join(",")).join("\r\n")}`;
+      const file = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${vendor.name.trim().replace(/[^a-z0-9_-]+/gi, "-").toLowerCase()}-customers.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function printCustomerList() {
+      document.body.classList.add("printing-customers");
+      const clearPrintMode = () => document.body.classList.remove("printing-customers");
+      window.addEventListener("afterprint", clearPrintMode, { once: true });
+      window.print();
+    }
+
+    function renderOrderCard(order, vendorView) {
+      const date = new Date(order.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+      const vendor = state.users.find(user => user.id === order.vendorId);
+      const nextAction = vendorView && order.status === "pending"
+        ? `<button class="button small" type="button" data-update-order="${escapeHtml(order.id)}" data-next-status="confirmed">Confirm</button>`
+        : vendorView && order.status === "confirmed"
+          ? `<button class="button small" type="button" data-update-order="${escapeHtml(order.id)}" data-next-status="fulfilled">Mark fulfilled</button>`
+          : "";
+      return `
+        <article class="order-card">
+          <div class="order-info"><span class="order-emoji" aria-hidden="true">${escapeHtml(order.productEmoji || "🛍️")}</span><div>
+            <h3>${escapeHtml(order.productName)} × ${order.quantity}</h3>
+            <p>${vendorView ? `From ${escapeHtml(order.userName)}${order.userEmail ? ` · ${escapeHtml(order.userEmail)}` : ""}` : `Sold by ${escapeHtml(vendor?.name || "Local vendor")}`}<br>${escapeHtml(date)}</p>
+          </div></div>
+          <div class="order-side"><div class="order-total">${currency(order.quantity * order.unitPrice)}<small>${order.status === "pending" ? "Action needed" : "Order total"}</small></div><span class="status ${escapeHtml(order.status)}">${escapeHtml(order.status)}</span>${nextAction}</div>
+        </article>`;
+    }
+
+    async function addProduct(event) {
+      event.preventDefault();
+      const formData = new FormData(event.currentTarget);
+      const name = String(formData.get("name")).trim();
+      const category = String(formData.get("category"));
+      const price = Number(formData.get("price"));
+      const stock = Number(formData.get("stock"));
+      const description = String(formData.get("description")).trim() || "A lovely local find, made with care.";
+      if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 1) return showToast("Enter a product name, a price above zero, and a whole-number quantity.");
+      if (remoteMode) {
+        try {
+          const { error } = await supabaseClient.from("products").insert({
+            vendor_id: currentUserId,
+            name,
+            category,
+            price,
+            stock,
+            description,
+            emoji: productEmoji(category)
+          });
+          if (error) throw error;
+          await loadRemoteState();
+          render();
+          showToast(`${name} is now listed in your shop.`);
+        } catch (error) {
+          console.error("Could not publish MarketLink product:", error);
+          showToast(error.message || "Couldn't publish the product. Please try again.");
+        }
+        return;
+      }
+      const product = { id: makeId("product"), vendorId: currentUserId, name, category, price, stock, description, emoji: productEmoji(category), createdAt: Date.now() };
+      state.products.push(product);
+      try {
+        saveState();
+      } catch (_) {
+        state.products = state.products.filter(candidate => candidate.id !== product.id);
+        return;
+      }
+      renderVendor(currentUser());
+      showToast(`${name} is now listed in your shop.`);
+    }
+
+    async function updateOrder(orderId, status) {
+      const order = state.orders.find(item => item.id === orderId && item.vendorId === currentUserId);
+      if (!order || !["confirmed", "fulfilled"].includes(status)) return showToast("That order could not be updated.");
+      if (remoteMode) {
+        try {
+          const { error } = await supabaseClient.rpc("update_market_order_status", {
+            p_order_id: orderId,
+            p_status: status
+          });
+          if (error) throw error;
+          await loadRemoteState();
+          render();
+          showToast(`Order ${status}. The customer can see the update in their order list.`);
+        } catch (error) {
+          console.error("Could not update MarketLink order:", error);
+          showToast(error.message || "Couldn't update the order. Please try again.");
+        }
+        return;
+      }
+      const previousStatus = order.status;
+      order.status = status;
+      try {
+        saveState();
+      } catch (_) {
+        order.status = previousStatus;
+        return;
+      }
+      renderVendor(currentUser());
+      showToast(`Order ${status}. The customer can see the update in their order list.`);
+    }
+
+    async function startApp() {
+      if (!remoteMode) {
+        render();
+        return;
+      }
+      if (!supabaseClient) {
+        app.innerHTML = '<div class="empty-state"><strong>Marketplace connection unavailable</strong>Supabase could not load. Check your internet connection and reload.</div>';
+        return;
+      }
+      try {
+        const { data, error } = await supabaseClient.auth.getSession();
+        if (error) throw error;
+        if (data.session) {
+          await loadRemoteState();
+          subscribeToRemoteChanges();
+        } else {
+          state = { users: [], products: [], orders: [] };
+        }
+        render();
+      } catch (error) {
+        console.error("Could not start MarketLink:", error);
+        app.innerHTML = `<div class="empty-state"><strong>Couldn't connect to the shared marketplace</strong>${escapeHtml(error.message || "Check Supabase setup and reload the page.")}</div>`;
+      }
+    }
+
+    startApp();
+    if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+      navigator.serviceWorker.register("./service-worker.js")
+        .catch(error => console.error("Could not register the MarketLink app shell:", error));
+    }
+  </script>
+</body>
+</html>
