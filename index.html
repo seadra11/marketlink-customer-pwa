@@ -407,10 +407,6 @@
       return ({ Produce: "🥕", Bakery: "🥖", Pantry: "🫙", Dairy: "🧀", Flowers: "💐", Other: "🛍️" })[category] || "🛍️";
     }
 
-    function isAshvinVendor(vendor) {
-      return Boolean(vendor && vendor.role === "vendor" && /^(ashwin|ashvin)(?:\b|$)/i.test(vendor.name.trim()));
-    }
-
     function showToast(message) {
       toastElement.textContent = message;
       toastElement.classList.remove("hidden");
@@ -611,9 +607,7 @@
 
     function renderShop(user) {
       topRight.querySelector(".user-name").textContent = user.name;
-      const ashvinVendorIds = new Set(state.users.filter(isAshvinVendor).map(vendor => vendor.id));
-      const ashvinProducts = state.products.filter(product => ashvinVendorIds.has(product.vendorId));
-      const availableProducts = ashvinProducts.filter(product => product.stock > 0);
+      const availableProducts = state.products.filter(product => product.stock > 0);
       const products = availableProducts.filter(product => (
         product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -622,7 +616,7 @@
       const orders = state.orders.filter(order => order.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
       const emptyCatalog = availableProducts.length
         ? `<div class="empty-state"><strong>No matching products</strong>Try another search.</div>`
-        : `<div class="empty-state"><strong>No products from Ashvin yet</strong>In-stock products listed by Ashvin will appear here.</div>`;
+        : `<div class="empty-state"><strong>No products in stock</strong>New listings will appear here when vendors have stock.</div>`;
       app.innerHTML = `
         <div class="app-main">
           <section class="welcome-row">
@@ -630,12 +624,12 @@
             <span class="vendor-badge">✦ &nbsp;Shopping as a customer</span>
           </section>
           <section class="stats" aria-label="Marketplace overview">
-            <div class="stat-card"><span class="stat-icon">🛍️</span><span><b class="stat-value">${availableProducts.length}</b><small class="stat-label">Ashvin's products</small></span></div>
+            <div class="stat-card"><span class="stat-icon">🛍️</span><span><b class="stat-value">${availableProducts.length}</b><small class="stat-label">Available products</small></span></div>
             <div class="stat-card"><span class="stat-icon">🏡</span><span><b class="stat-value">${new Set(availableProducts.map(product => product.vendorId)).size}</b><small class="stat-label">Matching vendors</small></span></div>
             <div class="stat-card"><span class="stat-icon">📦</span><span><b class="stat-value">${orders.length}</b><small class="stat-label">Your orders</small></span></div>
           </section>
           <section>
-            <div class="section-heading"><div><h2>From Ashvin</h2><p>Products listed by Ashvin</p></div><input id="product-search" class="search" type="search" placeholder="Search products..." aria-label="Search products" value="${escapeHtml(searchQuery)}"></div>
+            <div class="section-heading"><div><h2>Shop all products</h2><p>In stock from local vendors</p></div><input id="product-search" class="search" type="search" placeholder="Search products..." aria-label="Search products" value="${escapeHtml(searchQuery)}"></div>
             ${products.length ? `<div class="product-grid">${products.map(product => renderProductCard(product)).join("")}</div>` : emptyCatalog}
           </section>
           <section>
