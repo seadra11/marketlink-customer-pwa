@@ -170,6 +170,48 @@
       body.printing-customers .customer-table th,
       body.printing-customers .customer-table td { border: 1px solid #bbb; }
     }
+    body.shopping {background:#f6f8f5}
+    .shopping .shell {width:min(100% - 32px,960px)}
+    .shopping .topbar {height:66px;border:0}
+    .shopping #top-right .user-name,.shopping #logout-button {display:none}
+    .shopping .avatar {display:grid}
+    .shopping #app {padding:4px 0 calc(110px + env(safe-area-inset-bottom))}
+    .shopping .toast {bottom:calc(90px + env(safe-area-inset-bottom))}
+    .shop-hero {position:relative;overflow:hidden;background:#174836;color:white;border-radius:23px;padding:25px 20px 46px;isolation:isolate}
+    .shop-hero svg {position:absolute;right:0;bottom:18px;width:min(42%,210px);z-index:-1}
+    .shop-hero h1 {color:white;font-size:clamp(23px,4vw,34px);line-height:1.12;margin:8px 0;letter-spacing:-.8px}
+    .shop-hero p {color:#c7edc6;margin:0;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:58%}
+    .shop-search {position:relative;margin:-27px 14px 0;display:flex;align-items:center;background:white;box-shadow:0 5px 18px #163e3012;border-radius:16px;padding-left:16px;color:#557165}
+    .shop-search input {border:none;background:none;font-size:16px;min-width:0;flex:1;height:54px;padding:0 12px;border-radius:16px}
+    .shop-chips {display:flex;gap:8px;overflow:auto;padding:19px 0;scrollbar-width:none}
+    .shop-chips button,.shop-tabs button {cursor:pointer;font:inherit;color:#40594b;background:white;border:1px solid #dce6dd;white-space:nowrap;border-radius:30px;padding:0 17px;min-height:44px;font-size:14px;font-weight:600}
+    .shop-chips [aria-pressed=true] {background:#215942;color:white;border-color:#215942}
+    .shopping h2 {font-size:20px;letter-spacing:-.5px;margin:6px 0 15px}
+    .shopping .product-grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,202px),1fr));gap:14px}
+    .shopping .product-card {display:flex;flex-direction:column;border-radius:18px;overflow-wrap:anywhere}
+    .shopping .product-image {height:124px;background:#e3f0df}
+    .shopping .product-card:nth-child(3n+2) .product-image {background:#fff0d6}
+    .shopping .product-card:nth-child(3n) .product-image {background:#f5e6df}
+    .shopping .product-body {flex:1;display:flex;flex-direction:column;padding:13px}
+    .shopping .product-title-line,.shopping .product-actions {flex-wrap:wrap}
+    .shopping .product-actions {margin-top:auto}
+    .shopping .product-price {white-space:normal}
+    .shopping .product-actions button {min-height:44px;flex:1;border-radius:12px}
+    .shop-tabs {position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,540px);border-radius:24px 24px 0 0;background:white;box-shadow:0 -4px 25px #163e3010;display:flex;padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:2}
+    .shop-tabs button {flex:1;display:grid;justify-items:center;gap:4px;border:0;padding:7px 0;font-size:12px;border-radius:17px}
+    .shop-tabs [aria-current] {background:#e3f1e6;color:#154c36}
+    .shop-account {background:white;border-radius:20px;padding:24px;overflow-wrap:anywhere}
+    .shop-account p {margin:8px 0 20px}
+    @media(max-width:600px){
+      .shopping .product-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+      .shopping .product-body {padding:10px}
+      .shopping .product-image {height:106px;font-size:44px}
+      .shopping .product-title-line,.shopping .product-actions {display:grid;gap:6px}
+      .shopping .vendor-dot {display:none}
+      .shopping .product-actions button {width:100%;padding:0 4px}
+      .shopping .order-card {flex-wrap:wrap;overflow-wrap:anywhere}
+      .shopping .brand {font-size:18px}
+    }
   </style>
 </head>
 <body>
@@ -431,6 +473,8 @@
     });
 
     function render() {
+      document.body.classList.toggle("shopping", currentUser()?.role === "user");
+      if (!currentUser()) { shopPage = "Shop"; shopCategory = ""; searchQuery = ""; }
       const user = currentUser();
       if (!user) {
         currentUserId = null;
@@ -605,47 +649,73 @@
       render();
     }
 
+    let shopPage = "Shop", shopCategory = "";
+    function shopIcon(path) {
+      return `<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+    }
+
     function renderShop(user) {
-      topRight.querySelector(".user-name").textContent = user.name;
-      const availableProducts = state.products.filter(product => product.stock > 0);
-      const products = availableProducts.filter(product => (
-        product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        product.category.toLowerCase().includes(searchQuery.toLowerCase())
-      )).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-      const orders = state.orders.filter(order => order.userId === user.id).sort((a, b) => b.createdAt - a.createdAt);
-      const emptyCatalog = availableProducts.length
-        ? `<div class="empty-state"><strong>No matching products</strong>Try another search.</div>`
-        : `<div class="empty-state"><strong>No products in stock</strong>New listings will appear here when vendors have stock.</div>`;
-      app.innerHTML = `
-        <div class="app-main">
-          <section class="welcome-row">
-            <div><p class="eyebrow">The neighborhood market</p><h1>Good morning, ${escapeHtml(user.name.split(" ")[0])} 👋</h1><p>Discover something lovely from a local vendor today.</p></div>
-            <span class="vendor-badge">✦ &nbsp;Shopping as a customer</span>
+      const icons = {
+        Shop: "M4 9h16l1 12H3L4 9z M8 10V7a4 4 0 0 1 8 0v3",
+        Orders: "M5 3h14v18l-4-2-3 2-3-2-4 2z M9 8h6M9 12h4",
+        Account: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0"
+      };
+      const tabs = `<nav class="shop-tabs" aria-label="Customer navigation">${Object.keys(icons).map(page =>
+        `<button data-page="${page}" ${shopPage === page ? 'aria-current="page"' : ''}>${shopIcon(icons[page])}${page}</button>`).join("")}</nav>`;
+      const available = state.products.filter(p => p.stock > 0);
+      const categories = ["", ...new Set(available.map(p => p.category).filter(Boolean))];
+      if (!categories.includes(shopCategory)) shopCategory = "";
+      if (shopPage === "Orders") {
+        const orders = state.orders.filter(o => o.userId === user.id).sort((a,b) => b.createdAt - a.createdAt);
+        app.innerHTML = `<h2>Your orders</h2>${orders.length ? `<div class="order-list">${orders.map(o => renderOrderCard(o, false)).join("")}</div>` : '<div class="empty-state"><strong>No orders yet</strong>Your orders will appear here after you shop.</div>'}${tabs}`;
+      } else if (shopPage === "Account") {
+        app.innerHTML = `<h2>Your account</h2><section class="shop-account"><h3>${escapeHtml(user.name)}</h3><p>${escapeHtml(user.email || remoteEmail || "Shopper")}</p><button class="button" id="shop-logout">Log out</button></section>${tabs}`;
+        document.getElementById("shop-logout").onclick = logout;
+      } else {
+        app.innerHTML = `
+          <section class="shop-hero">
+            <p>Hello, ${escapeHtml(user.name.trim().split(" ")[0])}</p>
+            <h1>Your local<br>market</h1>
+            <svg viewBox="0 0 190 150" aria-hidden="true">
+              <circle cx="115" cy="103" r="87" fill="#30624d"/>
+              <circle cx="149" cy="23" r="14" fill="#ffda84"/>
+              <path fill="#96bf75" d="M25 142Q-10 68 28 110Q36 61 49 119L169 122Q199 63 188 145Z"/>
+              <rect x="44" y="65" width="118" height="79" rx="5" fill="#ffe3aa"/>
+              <path fill="#235b49" d="M55 89h49v32H55zM115 89h35v55h-35z"/>
+              <path stroke="#aed5bf" stroke-width="4" d="M64 105l9-10m-2 15 12-14m44 16 12-13"/>
+              <path fill="#fff5d6" d="M49 43h108l16 27H33z"/>
+              <path fill="#ed794f" d="M49 43h16l-9 27H33zM81 43h15v27H79zM112 43h15l4 27h-19zM143 43h14l16 27h-20z"/>
+              <path fill="#fff5d6" d="M33 69h140q-10 24-20 0-11 24-22 0-10 24-19 0-8 24-16 0-9 24-17 0-12 24-23 0-12 24-23 0"/>
+              <path stroke="#bb603c" stroke-width="6" stroke-linecap="round" d="M51 123h56"/>
+            </svg>
           </section>
-          <section class="stats" aria-label="Marketplace overview">
-            <div class="stat-card"><span class="stat-icon">🛍️</span><span><b class="stat-value">${availableProducts.length}</b><small class="stat-label">Available products</small></span></div>
-            <div class="stat-card"><span class="stat-icon">🏡</span><span><b class="stat-value">${new Set(availableProducts.map(product => product.vendorId)).size}</b><small class="stat-label">Matching vendors</small></span></div>
-            <div class="stat-card"><span class="stat-icon">📦</span><span><b class="stat-value">${orders.length}</b><small class="stat-label">Your orders</small></span></div>
-          </section>
-          <section>
-            <div class="section-heading"><div><h2>Shop all products</h2><p>In stock from local vendors</p></div><input id="product-search" class="search" type="search" placeholder="Search products..." aria-label="Search products" value="${escapeHtml(searchQuery)}"></div>
-            ${products.length ? `<div class="product-grid">${products.map(product => renderProductCard(product)).join("")}</div>` : emptyCatalog}
-          </section>
-          <section>
-            <div class="section-heading"><div><h2>Your orders</h2><p>Updates from the vendors you support</p></div></div>
-            ${orders.length ? `<div class="order-list">${orders.map(order => renderOrderCard(order, false)).join("")}</div>` : `<div class="empty-state"><strong>Your next favorite is out there</strong>Place an order and it will show up here.</div>`}
-          </section>
-        </div>`;
-      document.getElementById("product-search").addEventListener("input", event => {
-        searchQuery = event.target.value;
-        const position = event.target.selectionStart;
-        renderShop(currentUser());
-        const input = document.getElementById("product-search");
-        input.focus();
-        input.setSelectionRange(position, position);
+          <label class="shop-search">${shopIcon("M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6")}<input type="search" id="product-search" placeholder="Search products" aria-label="Search products" value="${escapeHtml(searchQuery)}"></label>
+          <div class="shop-chips" role="group" aria-label="Categories">${categories.map(c => `<button aria-pressed="${c === shopCategory}">${escapeHtml(c || "All")}</button>`).join("")}</div>
+          <section id="catalog"></section>${tabs}`;
+        const chips = app.querySelectorAll(".shop-chips button");
+        function updateCatalog() {
+          const query = searchQuery.trim().toLowerCase();
+          const items = available.filter(p => (!shopCategory || p.category === shopCategory) &&
+            [p.name,p.description,p.category].some(value => (value || "").toLowerCase().includes(query)))
+            .sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+          document.getElementById("catalog").innerHTML = `<h2>${escapeHtml(shopCategory || "All products")} (${items.length})</h2>${items.length ?
+            `<div class="product-grid">${items.map(renderProductCard).join("")}</div>` :
+            `<div class="empty-state">${available.length ? "No matches. Try another search or category." : "No products in stock yet."}</div>`}`;
+          app.querySelectorAll("[data-order-product]").forEach(button => button.onclick = () => placeOrder(button.dataset.orderProduct));
+        }
+        chips.forEach((button,i) => button.onclick = () => {
+          shopCategory = categories[i];
+          chips.forEach(chip => chip.setAttribute("aria-pressed", String(chip === button)));
+          updateCatalog();
+        });
+        app.querySelector("#product-search").oninput = event => { searchQuery = event.target.value; updateCatalog(); };
+        updateCatalog();
+      }
+      app.querySelectorAll("[data-page]").forEach(button => button.onclick = () => {
+        shopPage = button.dataset.page;
+        renderShop(user);
+        window.scrollTo(0,0);
       });
-      app.querySelectorAll("[data-order-product]").forEach(button => button.addEventListener("click", () => placeOrder(button.dataset.orderProduct)));
     }
 
     function renderProductCard(product) {
