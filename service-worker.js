@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "marketlink-customer-v1";
+const CACHE_NAME = "marketlink-customer-v2";
 const APP_SHELL = [
   "./index.html",
   "./customer.webmanifest",
@@ -55,6 +55,25 @@ self.addEventListener("fetch", event => {
             status: 503,
             headers: { "Content-Type": "text/plain; charset=utf-8" }
           });
+        })
+    );
+    return;
+  }
+
+  if (url.pathname === new URL("./supabase-config.js", self.registration.scope).pathname) {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async error => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          throw error;
         })
     );
     return;
