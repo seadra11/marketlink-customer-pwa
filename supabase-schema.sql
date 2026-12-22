@@ -191,3 +191,14 @@ exception when duplicate_object then
   null;
 end;
 $$;
+
+
+revoke all on function public.create_marketlink_profile() from public, anon, authenticated;
+
+drop policy if exists "Products are visible to everyone" on public.products;
+create policy "Products are visible to everyone"
+  on public.products for select to authenticated using (true);
+
+grant select on public.profiles to authenticated;
+grant select, insert, update, delete on public.products to authenticated;
+grant select on public.orders to authenticated;
